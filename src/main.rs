@@ -10,6 +10,7 @@ mod escaner;
 mod espacio;
 mod uso;
 mod etiquetas;
+mod formatear;
 mod known_hosts;
 mod mqtt;
 mod panel;
@@ -978,6 +979,9 @@ impl Ventana {
         let b = self.boton_lateral("\u{f200}", "#cba6f7", "Uso del disco", "Qué ocupa espacio");
         b.set_action_name(Some("win.modo-espacio"));
         l.append(&b);
+        let b = self.boton_lateral("\u{f0c7}", "#fab387", "Formatear unidad", "USB y tarjetas");
+        b.set_action_name(Some("win.formatear"));
+        l.append(&b);
         self.marcar_lugar();
     }
 
@@ -1131,6 +1135,19 @@ impl Ventana {
             t.append(&e);
         }
         let info = info.filter(|_| es_unidad);
+        // Clic derecho en una unidad: formatearla.
+        if let Some(i) = info.as_ref().filter(|i| i.montaje.origen.starts_with("/dev/")) {
+            let origen = i.montaje.origen.clone();
+            let gc = gtk::GestureClick::builder().button(3).build();
+            let w = self.yo.clone();
+            gc.connect_pressed(move |_, _, _, _| {
+                if let Some(v) = w.upgrade() {
+                    v.formatear(Some(origen.clone()));
+                }
+            });
+            b.add_controller(gc);
+            b.set_tooltip_text(Some("Clic derecho para formatear"));
+        }
         if let Some(i) = info.as_ref().filter(|i| !i.escribible) {
             let motivo = if i.montaje.solo_lectura { "Solo lectura" } else { "Sin permiso de escritura" };
             let e = ui::etiqueta(motivo, "extra");
@@ -1188,6 +1205,20 @@ impl Ventana {
             fila.append(&e);
         }
         fila.upcast()
+    }
+
+    /// Diálogo para formatear una unidad extraíble; al acabar abre la unidad nueva.
+    fn formatear(&self, dispositivo: Option<String>) {
+        let w = self.yo.clone();
+        formatear::dialogo(dispositivo, move |punto| {
+            if let Some(v) = w.upgrade() {
+                v.construir_lateral();
+                if !punto.is_empty() {
+                    v.poner_modo("archivos");
+                    v.panel().ir(Ubic::Local(PathBuf::from(punto)));
+                }
+            }
+        });
     }
 
     fn marcar_lugar(&self) {
@@ -1421,6 +1452,7 @@ impl Ventana {
             }
             servidores::dialogo(None, Rc::downgrade(v.panel()));
         });
+        self.accion("formatear", |v| v.formatear(None));
         self.accion("conectar-red", |v| {
             v.poner_modo("archivos");
             red::dialogo(Rc::downgrade(v.panel()));
@@ -1900,6 +1932,7 @@ impl Ventana {
             ("Copiar la ruta", "Ctrl+Mayús+C", "copiar-ruta"),
             ("Nuevo servidor SFTP…", "Ctrl+Mayús+S", "servidor"),
             ("Conectar unidad de red…", "Ctrl+Mayús+M", "conectar-red"),
+            ("Formatear unidad…", "", "formatear"),
             ("Escáner de red", "Ctrl+Alt+2", "modo-escaner"),
             ("MQTT", "Ctrl+Alt+3", "modo-mqtt"),
             ("Uso del disco", "Ctrl+Alt+4", "modo-espacio"),

@@ -154,6 +154,7 @@ pub struct Modal {
     pub botones: gtk::Box,
     al_cerrar: RefCell<Vec<Box<dyn Fn()>>>,
     cerrado: std::cell::Cell<bool>,
+    bloqueado: std::cell::Cell<bool>,
 }
 
 impl Modal {
@@ -176,6 +177,11 @@ impl Modal {
         for c in self.al_cerrar.borrow().iter() {
             c();
         }
+    }
+
+    /// Mientras está bloqueado no se cierra con Esc ni con un clic fuera (trabajo en marcha).
+    pub fn bloquear(&self, b: bool) {
+        self.bloqueado.set(b);
     }
 
     pub fn al_cerrar(&self, f: impl Fn() + 'static) {
@@ -242,7 +248,7 @@ pub fn modal(titulo: &str, sub: &str) -> Rc<Modal> {
     fondo.append(&tarjeta);
 
     // Clic fuera de la tarjeta: cerrar.
-    let m = Rc::new(Modal { fondo: fondo.clone(), tarjeta: tarjeta.clone(), cuerpo, botones, al_cerrar: RefCell::new(Vec::new()), cerrado: std::cell::Cell::new(false) });
+    let m = Rc::new(Modal { fondo: fondo.clone(), tarjeta: tarjeta.clone(), cuerpo, botones, al_cerrar: RefCell::new(Vec::new()), cerrado: std::cell::Cell::new(false), bloqueado: std::cell::Cell::new(false) });
     MODALES.with(|c| c.set(c.get() + 1));
     let gc = gtk::GestureClick::new();
     let (mw, tw) = (Rc::downgrade(&m), tarjeta.clone());
@@ -252,7 +258,7 @@ pub fn modal(titulo: &str, sub: &str) -> Rc<Modal> {
         let dentro = w
             .compute_point(&tw, &gtk::graphene::Point::new(x as f32, y as f32))
             .is_some_and(|p| p.x() >= 0.0 && p.y() >= 0.0 && p.x() <= tw.width() as f32 && p.y() <= tw.height() as f32);
-        if !dentro {
+        if !dentro && !m.bloqueado.get() {
             m.cerrar();
         }
     });
@@ -261,7 +267,9 @@ pub fn modal(titulo: &str, sub: &str) -> Rc<Modal> {
     let mw = Rc::downgrade(&m);
     tecla.connect_key_pressed(move |_, k, _, _| {
         if k == gdk::Key::Escape {
-            if let Some(m) = mw.upgrade() {
+            if let Some(m) = mw.upgrade()
+                && !m.bloqueado.get()
+            {
                 m.cerrar();
             }
             return glib::Propagation::Stop;

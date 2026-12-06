@@ -126,6 +126,8 @@ Lugares, favoritos (`Ctrl+D`; clic derecho para quitarlos), dispositivos con su 
 
 Si en una unidad no se puede escribir, lo dice debajo y aparece un candado. Si está montada en solo lectura, la vuelve a montar en escritura; si está en escritura pero su carpeta raíz es de root (lo normal en un USB formateado en ext4), hace tuya solo esa carpeta, sin tocar lo que hay dentro. Pide la contraseña de administrador y no se ofrece para la raíz del sistema, unidades de red ni discos que el sistema ha pasado a solo lectura por errores.
 
+**Formatear unidad** (en *Herramientas*, en la paleta o con clic derecho sobre una unidad): borra un USB o una tarjeta y la deja con una sola partición en FAT32, exFAT, NTFS, ext4, Btrfs, XFS o F2FS (los que tengan su `mkfs` instalado), con el nombre que le pongas. En ext4 y los demás formatos de Linux la unidad queda a tu nombre. Usa UDisks2, como Discos de GNOME, y al acabar la monta y la abre. Solo aparecen unidades extraíbles: nunca los discos del sistema, ni nada con el sistema montado, swap o volúmenes LVM, RAID o cifrados abiertos. Antes de borrar enseña lo que contiene y pide marcar una casilla de confirmación.
+
 ---
 
 ## Requisitos
