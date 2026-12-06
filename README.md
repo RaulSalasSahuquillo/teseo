@@ -122,7 +122,9 @@ Teseo puede ser la ventana de **Abrir** y **Guardar** de Firefox y del resto de 
 - Solo crea lo que falta, en tu carpeta de usuario, y apunta lo que ha tocado en `~/.config/teseo/portal-instalado.json`; desactivarlo lo deja todo como estaba.
 
 ### Barra lateral
-Lugares, favoritos (`Ctrl+D`; clic derecho para quitarlos), dispositivos con su espacio libre, red, servidores, etiquetas y herramientas. Clic central abre el lugar en el otro panel; soltar archivos sobre un lugar los copia allí. Se oculta con `F9`.
+Lugares, favoritos (`Ctrl+D`; clic derecho para quitarlos), dispositivos con su espacio libre y su formato (ext4, FAT32, exFAT, NTFS…), red, servidores, etiquetas y herramientas. Clic central abre el lugar en el otro panel; soltar archivos sobre un lugar los copia allí. Se oculta con `F9`.
+
+Si en una unidad no se puede escribir, lo dice debajo y aparece un candado. Si está montada en solo lectura, la vuelve a montar en escritura; si está en escritura pero su carpeta raíz es de root (lo normal en un USB formateado en ext4), hace tuya solo esa carpeta, sin tocar lo que hay dentro. Pide la contraseña de administrador y no se ofrece para la raíz del sistema, unidades de red ni discos que el sistema ha pasado a solo lectura por errores.
 
 ---
 

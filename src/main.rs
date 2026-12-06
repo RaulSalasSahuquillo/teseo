@@ -23,6 +23,7 @@ mod remoto;
 mod servidores;
 mod trabajos;
 mod ui;
+mod unidades;
 mod vistarapida;
 
 use std::cell::{Cell, RefCell};
@@ -1107,13 +1108,39 @@ impl Ventana {
         n.set_xalign(0.0);
         n.set_ellipsize(gtk::pango::EllipsizeMode::End);
         t.append(&n);
-        if let Some((libre, total)) = archivos::espacio(ruta)
-            && total > 0
-        {
-            let usado = 1.0 - libre as f64 / total as f64;
+        // Formato de la unidad junto al nombre; el aviso y el botón de escritura solo para las
+        // unidades montadas (USB, tarjetas…), nunca para «Sistema».
+        let info = unidades::info(ruta);
+        let es_unidad = montaje.is_some() && ruta != Path::new("/");
+        if let Some(i) = &info {
+            let fila_nombre = gtk::Box::new(gtk::Orientation::Horizontal, 6);
+            t.remove(&n);
+            n.set_hexpand(false);
+            fila_nombre.append(&n);
+            let fmt = ui::etiqueta(&i.formato, "extra");
+            fmt.add_css_class("formato");
+            fmt.set_valign(gtk::Align::Center);
+            fmt.set_tooltip_text(Some(&format!("{} · {} ({})", i.formato, i.montaje.origen, i.montaje.tipo)));
+            fila_nombre.append(&fmt);
+            t.append(&fila_nombre);
+        }
+        let espacio = archivos::espacio(ruta).filter(|(_, total)| *total > 0);
+        if let Some((libre, total)) = espacio {
             let e = ui::etiqueta(&format!("{} libres de {}", archivos::tam_humano(libre), archivos::tam_humano(total)), "extra");
             e.set_xalign(0.0);
             t.append(&e);
+        }
+        let info = info.filter(|_| es_unidad);
+        if let Some(i) = info.as_ref().filter(|i| !i.escribible) {
+            let motivo = if i.montaje.solo_lectura { "Solo lectura" } else { "Sin permiso de escritura" };
+            let e = ui::etiqueta(motivo, "extra");
+            e.add_css_class("aviso-escritura");
+            e.set_xalign(0.0);
+            e.set_ellipsize(gtk::pango::EllipsizeMode::End);
+            t.append(&e);
+        }
+        if let Some((libre, total)) = espacio {
+            let usado = 1.0 - libre as f64 / total as f64;
             let barra = gtk::ProgressBar::new();
             barra.add_css_class("uso");
             barra.set_fraction(usado);
@@ -1126,6 +1153,21 @@ impl Ventana {
         b.set_child(Some(&f));
         self.enlazar_lugar(&b, ruta.to_path_buf());
         fila.append(&b);
+        if let Some(i) = info.filter(|i| matches!(i.arreglo, unidades::Arreglo::Remontar | unidades::Arreglo::HacerMia)) {
+            let e = ui::boton("\u{f023}", "Permitir escritura");
+            e.add_css_class("mini");
+            e.set_valign(gtk::Align::Center);
+            let (w, n) = (self.yo.clone(), nombre.to_string());
+            e.connect_clicked(move |_| {
+                let w = w.clone();
+                unidades::permitir_escritura(&i, &n, move || {
+                    if let Some(v) = w.upgrade() {
+                        v.construir_lateral();
+                    }
+                });
+            });
+            fila.append(&e);
+        }
         if let Some(m) = montaje
             && (m.can_unmount() || m.can_eject())
         {
